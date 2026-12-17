@@ -1,5 +1,5 @@
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
-from telegram.ext import ContextTypes, ConversationHandler
+from telegram.ext import ContextTypes
 import random
 
 # ==================== داده‌ها ====================
@@ -38,14 +38,13 @@ CAPTION_TEMPLATES = {
     ],
 }
 
-# حالت مکالمه برای کپشن‌ساز
-WAITING_FOR_TOPIC = 1
-
 
 # ==================== دستورات اصلی ====================
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user = update.effective_user
+    context.user_data.clear()  # پاک کردن حالت قبلی
+
     keyboard = [
         [
             InlineKeyboardButton("🎨 تمپلیت‌ها", callback_data="show_templates"),
@@ -72,7 +71,7 @@ async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
         "/templates - مشاهده تمپلیت‌ها بر اساس دسته\n"
         "/caption - ساخت کپشن با موضوع دلخواه\n"
         "/help - همین راهنما\n\n"
-        "✨ امکانات جدید:\n"
+        "✨ امکانات:\n"
         "• دسته‌بندی تمپلیت‌ها\n"
         "• کپشن‌ساز موضوعی\n"
         "• دکمه‌های شیشه‌ای"
@@ -92,7 +91,8 @@ async def templates(update: Update, context: ContextTypes.DEFAULT_TYPE):
     )
 
 
-async def caption_start(update: Update, context: ContextTypes.DEFAULT_TYPE):
+async def caption_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """دستور /caption"""
     keyboard = [
         [
             InlineKeyboardButton("فروش", callback_data="capstyle_فروش"),
@@ -108,7 +108,6 @@ async def caption_start(update: Update, context: ContextTypes.DEFAULT_TYPE):
         "📝 کپشن‌ساز\n\nاول سبک کپشن رو انتخاب کن:",
         reply_markup=reply_markup
     )
-    return WAITING_FOR_TOPIC
 
 
 # ==================== Callback ها ====================
@@ -134,8 +133,7 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
             "/start - شروع و منوی اصلی\n"
             "/templates - مشاهده تمپلیت‌ها\n"
             "/caption - ساخت کپشن با موضوع\n"
-            "/help - راهنما\n\n"
-            "از دکمه‌ها هم می‌تونی استفاده کنی."
+            "/help - راهنما"
         )
         await query.edit_message_text(text)
 
@@ -166,25 +164,55 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     elif data.startswith("capstyle_"):
         style = data.replace("capstyle_", "")
+        context.user_data["waiting_for_topic"] = True
         context.user_data["caption_style"] = style
         await query.edit_message_text(
-            f"سبک انتخابی: **{style}**\n\nحالا موضوع کپشن رو بنویس:\n(مثال: تخفیف ۲۰ درصدی کفش ورزشی)",
+            f"سبک انتخابی: **{style}**\n\n"
+            f"حالا موضوع کپشن رو بنویس:\n"
+            f"(مثال: تخفیف ۲۰ درصدی کفش ورزشی)",
             parse_mode="Markdown"
         )
-        return WAITING_FOR_TOPIC
+
+    elif data.startswith("recaption_"):
+        style = data.replace("recaption_", "")
+        topic = context.user_data.get("last_topic", "موضوع شما")
+        templates_list = CAPTION_TEMPLATES.get(style, CAPTION_TEMPLATES["عمومی"])
+        chosen = random.choice(templates_list)
+        final_caption = chosen.format(topic=topic)
+
+        keyboard = [
+            [InlineKeyboardButton("🔄 کپشن جدید با همین موضوع", callback_data=f"recaption_{style}")],
+            [InlineKeyboardButton("📝 موضوع جدید", callback_data="start_caption")],
+        ]
+        reply_markup = InlineKeyboardMarkup(keyboard)
+
+        await query.edit_message_text(
+            f"📝 کپشن جدید:\n\n{final_caption}",
+            reply_markup=reply_markup
+        )
 
 
-async def receive_topic(update: Update, context: ContextTypes.DEFAULT_TYPE):
+# ==================== دریافت موضوع ====================
+
+async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """اگر کاربر در حالت انتظار موضوع باشه، کپشن می‌سازه"""
+    if not context.user_data.get("waiting_for_topic"):
+        return  # هیچ کاری نکن
+
     topic = update.message.text.strip()
     style = context.user_data.get("caption_style", "عمومی")
 
-    templates = CAPTION_TEMPLATES.get(style, CAPTION_TEMPLATES["عمومی"])
-    chosen = random.choice(templates)
+    # پاک کردن حالت
+    context.user_data["waiting_for_topic"] = False
+    context.user_data["last_topic"] = topic
+
+    templates_list = CAPTION_TEMPLATES.get(style, CAPTION_TEMPLATES["عمومی"])
+    chosen = random.choice(templates_list)
     final_caption = chosen.format(topic=topic)
 
     keyboard = [
         [InlineKeyboardButton("🔄 کپشن جدید با همین موضوع", callback_data=f"recaption_{style}")],
-        [InlineKeyboardButton("📝 کپشن جدید (موضوع دیگه)", callback_data="start_caption")],
+        [InlineKeyboardButton("📝 موضوع جدید", callback_data="start_caption")],
     ]
     reply_markup = InlineKeyboardMarkup(keyboard)
 
@@ -192,9 +220,3 @@ async def receive_topic(update: Update, context: ContextTypes.DEFAULT_TYPE):
         f"📝 کپشن آماده شد:\n\n{final_caption}",
         reply_markup=reply_markup
     )
-    return ConversationHandler.END
-
-
-async def cancel(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    await update.message.reply_text("لغو شد. برای شروع دوباره /start بزن.")
-    return ConversationHandler.END
