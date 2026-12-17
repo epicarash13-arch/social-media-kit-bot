@@ -1,2 +1,42 @@
-# social-media-kit-bot
-Telegram bot + Instagram design kit package. Includes simple to advanced bots for content management, templates, and captions.
+# Social Media Kit Bot
+
+پکیج طراحی اینستاگرام + ربات تلگرام اختصاصی
+
+## ساختار پروژه
+
+```
+social-media-kit-bot/
+├── bot/                  # کد ربات تلگرام
+│   ├── main.py           # نقطه شروع ربات
+│   ├── handlers.py       # دستورات و هندلرها
+│   └── config.py         # تنظیمات و توکن
+├── templates/            # تمپلیت‌های اینستاگرام (بعداً اضافه می‌شه)
+├── requirements.txt
+└── README.md
+```
+
+## سطح‌های پکیج
+
+- **پایه**: طراحی ساده + ربات ساده (ارسال تمپلیت و کپشن ثابت)
+- **متوسط**: طراحی کامل + ربات با کپشن‌ساز و دسته‌بندی
+- **پیشرفته**: همه چیز + آموزش + پشتیبانی یک‌ماهه
+
+## راه‌اندازی ربات (سطح پایه)
+
+1. توکن ربات رو از [@BotFather](https://t.me/BotFather) بگیر
+2. تو فایل `bot/config.py` توکن رو بذار
+3. وابستگی‌ها رو نصب کن:
+   ```bash
+   pip install -r requirements.txt
+   ```
+4. ربات رو اجرا کن:
+   ```bash
+   python bot/main.py
+   ```
+
+## دستورات فعلی ربات
+
+- `/start` - شروع و خوش‌آمدگویی
+- `/templates` - لیست تمپلیت‌ها
+- `/caption` - پیشنهاد کپشن آماده
+- `/help` - راهنما
