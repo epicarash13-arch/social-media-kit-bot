@@ -1,4 +1,5 @@
 import logging
+import asyncio
 from telegram.ext import Application, CommandHandler
 
 from config import BOT_TOKEN
@@ -26,7 +27,15 @@ def main():
     app.add_handler(CommandHandler("caption", caption))
 
     print("🤖 ربات در حال اجراست...")
-    app.run_polling(allowed_updates=["message"])
+    print("برای توقف Ctrl + C بزن")
+
+    # رفع مشکل event loop در پایتون‌های جدید
+    try:
+        asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
+    except AttributeError:
+        pass  # برای سیستم‌عامل‌های غیر ویندوز
+
+    app.run_polling(allowed_updates=["message"], drop_pending_updates=True)
 
 
 if __name__ == "__main__":
